@@ -1,5 +1,6 @@
 import csv
 from datetime import datetime, date
+from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from gestao.models.projeto import Projeto
@@ -16,6 +17,24 @@ class Command(BaseCommand):
             default='techtinga.csv',
             help='Caminho para o arquivo CSV'
         )
+        parser.add_argument(
+            '--descartadas',
+            type=str,
+            default='linhas_descartadas.csv',
+            help='Arquivo onde ficam as linhas descartadas e o motivo de cada uma'
+        )
+
+    def motivo_do_erro(self, erro):
+        """Transforma o erro em um texto curto para o arquivo de descartadas."""
+        if isinstance(erro, ValidationError):
+            if hasattr(erro, 'message_dict'):
+                partes = [
+                    ' '.join(msgs) if campo == '__all__' else f"{campo}: {' '.join(msgs)}"
+                    for campo, msgs in erro.message_dict.items()
+                ]
+                return ' | '.join(partes)
+            return ' '.join(erro.messages)
+        return f"{type(erro).__name__}: {erro}"
 
     def ler_data_hora(self, valor):
         """Converte o texto ISO do CSV em data e hora no fuso do projeto."""
@@ -30,9 +49,11 @@ class Command(BaseCommand):
         caminho_csv = options['csv']
         sucesso = 0
         erros = 0
+        descartadas = []
 
         with open(caminho_csv, mode='r', encoding='utf-8-sig') as arquivo:
             reader = csv.DictReader(arquivo)
+            colunas = reader.fieldnames or []
 
             for idx, linha in enumerate(reader, start=2):
                 try:
@@ -40,6 +61,7 @@ class Command(BaseCommand):
                     codigo_proj = linha.get('projeto_codigo', '').strip()
                     if not codigo_proj:
                         self.stdout.write(self.style.WARNING(f"Linha {idx}: Código do projeto ausente."))
+                        descartadas.append({'linha': idx, 'motivo': 'Código do projeto ausente.', **linha})
                         erros += 1
                         continue
 
@@ -101,7 +123,16 @@ class Command(BaseCommand):
 
                 except Exception as e:
                     erros += 1
+                    motivo = self.motivo_do_erro(e)
+                    descartadas.append({'linha': idx, 'motivo': motivo, **linha})
                     # Imprime o erro exato que impediu o cadastro na linha
-                    self.stdout.write(self.style.ERROR(f"Linha {idx}: Falha na importação -> {type(e).__name__}: {e}"))
+                    self.stdout.write(self.style.ERROR(f"Linha {idx}: Falha na importação -> {motivo}"))
+
+        caminho_descartadas = options['descartadas']
+        with open(caminho_descartadas, mode='w', encoding='utf-8', newline='') as saida:
+            writer = csv.DictWriter(saida, fieldnames=['linha', 'motivo', *colunas], extrasaction='ignore')
+            writer.writeheader()
+            writer.writerows(descartadas)
 
         self.stdout.write(self.style.SUCCESS(f"\nFinalizado! Tarefas salvas: {sucesso} | Erros: {erros}"))
+        self.stdout.write(f"Linhas descartadas gravadas em: {caminho_descartadas}")
