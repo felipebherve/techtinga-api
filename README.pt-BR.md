@@ -96,7 +96,11 @@ Para rodar os testes automatizados:
 python manage.py test gestao
 ```
 
-Depois abra `http://127.0.0.1:8000/api/relatorio/ano/?ano=2026` para ver o relatório anual. Usa SQLite e configurações de desenvolvimento (`DEBUG = True`), então serve só para estudo local.
+Depois abra `http://127.0.0.1:8000/api/relatorio/ano/?ano=2026` para ver o relatório anual. Ele segue o formato do `techtinga.json` do enunciado: para cada projeto vêm `nome`, `inicio`, `previsao_termino`, `orcamento` e um `resumo` com os grupos `tarefas_pendentes`, `tarefas_em_andamento`, `tarefas_concluidas`, `tarefas_bloqueadas` e `tarefas_atrasadas`, cada um com `quantidade`, `horas_estimadas`, `horas_registradas` e a lista de `tarefas`.
+
+No admin (`/admin/`) dá para filtrar e buscar projetos e tarefas (por status, linguagem, prioridade, tipo, ativo, cliente, responsável e datas).
+
+O projeto usa SQLite e configurações de desenvolvimento (`DEBUG = True`), então serve só para estudo local.
 
 ## O que aprendi
 
@@ -106,13 +110,10 @@ Modelar duas entidades relacionadas com restrições, mover consultas para manag
 
 Listo de propósito: é um projeto de aprendizado e sei o que ainda está em aberto.
 
-- **A importação descarta cerca de 40% do arquivo de exemplo, de propósito.** No `techtinga.csv` incluído (1.100 linhas), 658 tarefas são salvas e 435 são descartadas. A maioria pertence a projetos inativos ou finalizados (o enunciado proíbe tarefas nesses projetos); o resto traz valores fora das regras, como linguagem `RUBY`, status `FINISHED`, prioridade 0 ou 9, horas negativas e campos obrigatórios vazios. O motivo de cada linha descartada aparece no terminal.
-- O relatório anual ainda não segue exatamente o formato do JSON de exemplo do enunciado.
+- **A importação descarta cerca de 40% do arquivo de exemplo, de propósito.** No `techtinga.csv` incluído (1.100 linhas), 658 tarefas são salvas e 435 são descartadas. A maioria pertence a projetos inativos ou finalizados (o enunciado proíbe tarefas nesses projetos); o resto traz valores fora das regras, como linguagem `RUBY`, status `FINISHED`, prioridade 0 ou 9, horas negativas e campos obrigatórios vazios. O motivo de cada linha descartada aparece no terminal e fica gravado no arquivo `linhas_descartadas.csv` (o caminho pode ser trocado com `--descartadas`).
 
 ## Próximos passos
 
-- Deixar o relatório anual no formato do JSON de exemplo (resumo por status com quantidade, horas e tarefas).
-- Gravar as linhas descartadas da importação em um arquivo.
 - Adicionar paginação e filtros nos endpoints de listagem.
 - Documentação interativa da API (OpenAPI).
 

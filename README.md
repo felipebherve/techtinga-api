@@ -96,7 +96,11 @@ To run the automated tests:
 python manage.py test gestao
 ```
 
-Then open `http://127.0.0.1:8000/api/relatorio/ano/?ano=2026` to see the yearly report. It uses SQLite and development settings (`DEBUG = True`), so it is for local study only.
+Then open `http://127.0.0.1:8000/api/relatorio/ano/?ano=2026` to see the yearly report. It follows the brief's `techtinga.json` format: each project has `nome`, `inicio`, `previsao_termino`, `orcamento` and a `resumo` with the groups `tarefas_pendentes`, `tarefas_em_andamento`, `tarefas_concluidas`, `tarefas_bloqueadas` and `tarefas_atrasadas`, each with `quantidade`, `horas_estimadas`, `horas_registradas` and the list of `tarefas`.
+
+The admin (`/admin/`) has filters and search for projects and tasks (status, language, priority, type, active, client, assignee and dates).
+
+The project uses SQLite and development settings (`DEBUG = True`), so it is for local study only.
 
 ## What I learned
 
@@ -106,13 +110,10 @@ Modeling two related entities with constraints, moving queries into custom manag
 
 I'm listing them on purpose: this is a learning project and I know what is still open.
 
-- **The import discards about 40% of the sample file, on purpose.** In the included `techtinga.csv` (1,100 rows), 658 tasks are saved and 435 are discarded. Most belong to inactive or finished projects (the brief forbids tasks on those); the rest carry values outside the rules, such as language `RUBY`, status `FINISHED`, priority 0 or 9, negative hours and empty required fields. The reason for each discarded line is printed in the terminal.
-- The yearly report doesn't follow the exact format of the brief's sample JSON yet.
+- **The import discards about 40% of the sample file, on purpose.** In the included `techtinga.csv` (1,100 rows), 658 tasks are saved and 435 are discarded. Most belong to inactive or finished projects (the brief forbids tasks on those); the rest carry values outside the rules, such as language `RUBY`, status `FINISHED`, priority 0 or 9, negative hours and empty required fields. The reason for each discarded line is printed in the terminal and saved to `linhas_descartadas.csv` (change the path with `--descartadas`).
 
 ## Next steps
 
-- Make the yearly report match the sample JSON (summary by status with count, hours and tasks).
-- Save the discarded import lines to a file.
 - Add pagination and filtering to the list endpoints.
 - Interactive API documentation (OpenAPI).
 
