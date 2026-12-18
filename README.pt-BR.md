@@ -73,6 +73,7 @@ techtinga/
     ├── managers/         # consultas reutilizáveis (ativos, atrasadas, por ano, por linguagem…)
     ├── serializers/
     ├── views/            # views da API e o relatório
+    ├── tests/            # testes dos models, da importação e da API
     └── management/commands/importar_csv.py
 ```
 
@@ -80,27 +81,63 @@ A estrutura segue a ordem da última aula: **model → manager → serializer �
 
 ## Como rodar
 
+Precisa do Python 3.10 ou mais novo e do Git.
+
 ```bash
-cd techtinga
+git clone https://github.com/felipebherve/techtinga-api.git
+cd techtinga-api/techtinga
+
 python -m venv .venv
-.venv\Scripts\activate          # Windows
+.venv\Scripts\activate            # Windows
+source .venv/bin/activate         # Linux ou macOS
+
 pip install -r requirements.txt
+
+copy .env.example .env            # Windows
+cp .env.example .env              # Linux ou macOS
+```
+
+Abra o `.env` e troque o valor de `DJANGO_SECRET_KEY` por uma chave nova. Para gerar uma:
+
+```bash
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Depois crie o banco, importe o CSV e suba o servidor:
+
+```bash
 python manage.py migrate
 python manage.py importar_csv
 python manage.py runserver
 ```
 
-Para rodar os testes automatizados:
+### Variáveis de ambiente
+
+As configurações sensíveis ficam no arquivo `.env`, que não vai para o Git. O `.env.example` mostra o que precisa ter:
+
+| Variável | Para que serve | Exemplo |
+|----------|----------------|---------|
+| `DJANGO_SECRET_KEY` | Chave secreta do Django (obrigatória, o projeto não sobe sem ela) | uma chave gerada com o comando acima |
+| `DJANGO_DEBUG` | Liga o modo de depuração. Se não for informada, fica desligada | `True` |
+| `DJANGO_ALLOWED_HOSTS` | Endereços que podem acessar o sistema, separados por vírgula | `127.0.0.1,localhost` |
+
+### Testes automatizados
 
 ```bash
 python manage.py test gestao
 ```
 
+São 79 testes, separados em três arquivos dentro de `gestao/tests/`:
+
+- `test_models.py`: validadores do Projeto e da Tarefa (datas, horas, prioridade de 1 a 5, linguagem, status, tamanhos mínimos), regras de negócio (projeto inativo ou finalizado não aceita tarefas, tarefa não pode ser criada antes do início do projeto) e os managers.
+- `test_importacao.py`: o comando `importar_csv` com cada tipo de linha com erro (RUBY, FINISHED, prioridade 0/6/9, horas negativas, campos vazios, datas inválidas), o arquivo de linhas descartadas e o `techtinga.csv` do enunciado (658 salvas e 435 descartadas).
+- `test_api.py`: endpoints de consulta, relatório anual no formato do `techtinga.json` e CRUD de projetos com e sem token.
+
 Depois abra `http://127.0.0.1:8000/api/relatorio/ano/?ano=2026` para ver o relatório anual. Ele segue o formato do `techtinga.json` do enunciado: para cada projeto vêm `nome`, `inicio`, `previsao_termino`, `orcamento` e um `resumo` com os grupos `tarefas_pendentes`, `tarefas_em_andamento`, `tarefas_concluidas`, `tarefas_bloqueadas` e `tarefas_atrasadas`, cada um com `quantidade`, `horas_estimadas`, `horas_registradas` e a lista de `tarefas`.
 
 No admin (`/admin/`) dá para filtrar e buscar projetos e tarefas (por status, linguagem, prioridade, tipo, ativo, cliente, responsável e datas).
 
-O projeto usa SQLite e configurações de desenvolvimento (`DEBUG = True`), então serve só para estudo local.
+O projeto usa SQLite e foi feito para estudo local. Mesmo com a chave e o `DEBUG` no `.env`, ele ainda não está pronto para produção.
 
 ## O que aprendi
 
@@ -117,4 +154,4 @@ Listo de propósito: é um projeto de aprendizado e sei o que ainda está em abe
 - Adicionar paginação e filtros nos endpoints de listagem.
 - Documentação interativa da API (OpenAPI).
 
-> A `SECRET_KEY` do Django é lida da variável de ambiente `DJANGO_SECRET_KEY`. Se ela não estiver definida, é usada uma chave de desenvolvimento insegura, então nunca publique este projeto em produção como está.
+> A `SECRET_KEY` e o `DEBUG` do Django são lidos do arquivo `.env` (veja [Variáveis de ambiente](#variáveis-de-ambiente)). Nunca envie o seu `.env` para o GitHub.
