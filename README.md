@@ -73,6 +73,7 @@ techtinga/
     ├── managers/         # reusable queries (active, late, by year, by language…)
     ├── serializers/
     ├── views/            # API views and the report
+    ├── tests/            # tests for the models, the import and the API
     └── management/commands/importar_csv.py
 ```
 
@@ -80,27 +81,63 @@ The structure follows the order from the last class: **model → manager → ser
 
 ## Run it
 
+You need Python 3.10 or newer and Git.
+
 ```bash
-cd techtinga
+git clone https://github.com/felipebherve/techtinga-api.git
+cd techtinga-api/techtinga
+
 python -m venv .venv
-.venv\Scripts\activate          # Windows
+.venv\Scripts\activate            # Windows
+source .venv/bin/activate         # Linux or macOS
+
 pip install -r requirements.txt
+
+copy .env.example .env            # Windows
+cp .env.example .env              # Linux or macOS
+```
+
+Open `.env` and replace the value of `DJANGO_SECRET_KEY` with a new key. To generate one:
+
+```bash
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Then create the database, import the CSV and start the server:
+
+```bash
 python manage.py migrate
 python manage.py importar_csv
 python manage.py runserver
 ```
 
-To run the automated tests:
+### Environment variables
+
+Sensitive settings live in the `.env` file, which is not committed. `.env.example` shows what it needs:
+
+| Variable | What it is for | Example |
+|----------|----------------|---------|
+| `DJANGO_SECRET_KEY` | Django's secret key (required, the project won't start without it) | a key generated with the command above |
+| `DJANGO_DEBUG` | Turns debug mode on. Off when not set | `True` |
+| `DJANGO_ALLOWED_HOSTS` | Hosts allowed to access the app, comma-separated | `127.0.0.1,localhost` |
+
+### Automated tests
 
 ```bash
 python manage.py test gestao
 ```
 
+There are 79 tests, split into three files inside `gestao/tests/`:
+
+- `test_models.py`: Projeto and Tarefa validators (dates, hours, priority 1 to 5, language, status, minimum lengths), business rules (inactive or finished projects don't accept tasks, a task can't be created before its project starts) and the managers.
+- `test_importacao.py`: the `importar_csv` command with each kind of bad line (RUBY, FINISHED, priority 0/6/9, negative hours, empty fields, invalid dates), the discarded lines file and the brief's `techtinga.csv` (658 saved and 435 discarded).
+- `test_api.py`: query endpoints, the yearly report in the `techtinga.json` format and the project CRUD with and without a token.
+
 Then open `http://127.0.0.1:8000/api/relatorio/ano/?ano=2026` to see the yearly report. It follows the brief's `techtinga.json` format: each project has `nome`, `inicio`, `previsao_termino`, `orcamento` and a `resumo` with the groups `tarefas_pendentes`, `tarefas_em_andamento`, `tarefas_concluidas`, `tarefas_bloqueadas` and `tarefas_atrasadas`, each with `quantidade`, `horas_estimadas`, `horas_registradas` and the list of `tarefas`.
 
 The admin (`/admin/`) has filters and search for projects and tasks (status, language, priority, type, active, client, assignee and dates).
 
-The project uses SQLite and development settings (`DEBUG = True`), so it is for local study only.
+The project uses SQLite and is meant for local study. Even with the key and `DEBUG` in `.env`, it is not production-ready yet.
 
 ## What I learned
 
@@ -117,4 +154,4 @@ I'm listing them on purpose: this is a learning project and I know what is still
 - Add pagination and filtering to the list endpoints.
 - Interactive API documentation (OpenAPI).
 
-> The Django `SECRET_KEY` is read from the `DJANGO_SECRET_KEY` environment variable. If it isn't set, an insecure development key is used, so never deploy this project as it is.
+> Django's `SECRET_KEY` and `DEBUG` are read from the `.env` file (see [Environment variables](#environment-variables)). Never push your `.env` to GitHub.
