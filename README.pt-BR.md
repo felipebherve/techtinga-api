@@ -2,6 +2,8 @@
 
 🇧🇷 Português · 🇺🇸 [English](README.md)
 
+📦 **Versão 1.0** (dezembro de 2026), a entrega final do desafio.
+
 🔗 **Portfólio:** este e os meus outros projetos em [felipebherve.github.io](https://felipebherve.github.io/#projects).
 
 ## Em que momento eu fiz isto
@@ -33,6 +35,10 @@ Caminho base: `/api/`
 
 As consultas aceitam só `GET` e respondem `400` quando um parâmetro é inválido (por exemplo, uma linguagem que não existe ou um período com o fim antes do início).
 
+**Documentação completa:** o arquivo [`docs/endpoints.md`](docs/endpoints.md) tem todos os endpoints com exemplos de requisição e resposta, os códigos de erro e os valores aceitos.
+
+**Coleção de requisições:** o arquivo [`docs/TechTinga.postman_collection.json`](docs/TechTinga.postman_collection.json) tem todos os endpoints para o Postman ou o Insomnia. Importe o arquivo, ajuste as variáveis `usuario` e `senha`, rode primeiro o **Login** e o token fica salvo para as outras chamadas. Também tem o [`docs/api.http`](docs/api.http) para a extensão REST Client do VS Code.
+
 ### Login por token
 
 O CRUD de projetos exige um token e as permissões padrão do Django (`add_projeto`, `change_projeto` e `delete_projeto`). Um superusuário já tem todas.
@@ -50,7 +56,7 @@ curl http://127.0.0.1:8000/api/projetos/ -H "Authorization: Token 9944b09199c62b
 
 Sem token a API responde `401`. Com token, mas sem a permissão necessária, responde `403`. O `PATCH` altera só os campos enviados.
 
-O arquivo [`docs/api.http`](docs/api.http) tem exemplos prontos de todas as chamadas.
+Para usar um usuário comum em vez do superusuário, crie o usuário no admin (`/admin/`, em Usuários) e dê as permissões de adicionar, alterar e excluir projeto (`add_projeto`, `change_projeto` e `delete_projeto`). Qualquer usuário logado pode listar e ver os projetos; criar, alterar e excluir exigem as permissões. O token é sempre o mesmo para o usuário, então chamar `/api/token/` de novo devolve o mesmo valor.
 
 ### Importar o CSV
 
@@ -59,12 +65,14 @@ python manage.py importar_csv                 # lê o techtinga.csv incluído
 python manage.py importar_csv --csv outro.csv # ou outro arquivo
 ```
 
-O comando lê o CSV, valida linha por linha, informa as linhas que não conseguiu importar e salva o resto, ligando cada tarefa ao seu projeto.
+O comando lê o CSV, valida linha por linha, informa as linhas que não conseguiu importar e salva o resto, ligando cada tarefa ao seu projeto. Com o arquivo incluído ele termina com `Tarefas salvas: 658 | Erros: 435`. As linhas descartadas e o motivo de cada uma ficam no arquivo `linhas_descartadas.csv` (use `--descartadas outro_caminho.csv` para trocar).
+
+Rode a importação uma vez só no mesmo banco. Para importar de novo do zero, apague o `banco_techtinga.sqlite3` e rode `python manage.py migrate` antes.
 
 ## Estrutura
 
 ```
-techtinga/
+techtinga-api/techtinga/
 ├── manage.py
 ├── techtinga/            # configurações do projeto e URLs principais
 └── gestao/               # o app
@@ -75,6 +83,11 @@ techtinga/
     ├── views/            # views da API e o relatório
     ├── tests/            # testes dos models, da importação e da API
     └── management/commands/importar_csv.py
+
+docs/
+├── endpoints.md                      # todos os endpoints com exemplos
+├── TechTinga.postman_collection.json # coleção para o Postman ou o Insomnia
+└── api.http                          # as mesmas chamadas para o REST Client do VS Code
 ```
 
 A estrutura segue a ordem da última aula: **model → manager → serializer → URL → classes auxiliares → view**.
@@ -147,11 +160,19 @@ Modelar duas entidades relacionadas com restrições, mover consultas para manag
 
 Listo de propósito: é um projeto de aprendizado e sei o que ainda está em aberto.
 
+- **Rodar a importação duas vezes duplica as tarefas.** No enunciado a tarefa não tem um campo único, então o comando não tem como saber se a linha já foi importada. Os projetos não duplicam (são encontrados pelo código).
+- **Só os projetos têm CRUD na API.** As tarefas entram pela importação do CSV e podem ser editadas no admin, mas não existe endpoint de tarefa para criar, alterar ou excluir.
+- **As listagens não têm paginação.** Com o arquivo de exemplo isso não pesa, mas um banco grande devolveria tudo numa resposta só.
+- **A busca por colaborador precisa do nome exato** (`Ana Paula` funciona, `ana` não).
+- **Só SQLite e `runserver`.** O projeto roda no computador; não foi publicado em servidor.
 - **A importação descarta cerca de 40% do arquivo de exemplo, de propósito.** No `techtinga.csv` incluído (1.100 linhas), 658 tarefas são salvas e 435 são descartadas. A maioria pertence a projetos inativos ou finalizados (o enunciado proíbe tarefas nesses projetos); o resto traz valores fora das regras, como linguagem `RUBY`, status `FINISHED`, prioridade 0 ou 9, horas negativas e campos obrigatórios vazios. O motivo de cada linha descartada aparece no terminal e fica gravado no arquivo `linhas_descartadas.csv` (o caminho pode ser trocado com `--descartadas`).
 
 ## Próximos passos
 
-- Adicionar paginação e filtros nos endpoints de listagem.
-- Documentação interativa da API (OpenAPI).
+- CRUD de tarefas, com o mesmo token e as mesmas permissões dos projetos.
+- Paginação e filtros nos endpoints de listagem.
+- Documentação interativa da API (OpenAPI / Swagger).
+- Evitar tarefas duplicadas quando o CSV for importado de novo.
+- Publicar em servidor com PostgreSQL.
 
 > A `SECRET_KEY` e o `DEBUG` do Django são lidos do arquivo `.env` (veja [Variáveis de ambiente](#variáveis-de-ambiente)). Nunca envie o seu `.env` para o GitHub.

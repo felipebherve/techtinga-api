@@ -1,0 +1,775 @@
+{
+  "info": {
+    "name": "TechTinga API",
+    "description": "Todos os endpoints da API do TechTinga.\n\nAntes de usar: rode `python manage.py createsuperuser` e `python manage.py runserver`, ajuste as variáveis `usuario` e `senha` da coleção e rode primeiro o Login. O token fica salvo sozinho.\n\nA documentação com as respostas está em docs/endpoints.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "Authorization",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "Token {{token}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://127.0.0.1:8000/api"
+    },
+    {
+      "key": "usuario",
+      "value": "admin"
+    },
+    {
+      "key": "senha",
+      "value": "SUA_SENHA"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "projeto_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Login",
+      "item": [
+        {
+          "name": "Login (gera o token)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{usuario}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{senha}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base}}/token/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "token",
+                ""
+              ]
+            },
+            "description": "Recebe username e password e devolve o token. O token fica salvo na variável {{token}} da coleção e é usado nas chamadas do CRUD."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login com sucesso', function () { pm.response.to.have.status(200); });",
+                  "const corpo = pm.response.json();",
+                  "if (corpo.token) { pm.collectionVariables.set('token', corpo.token); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. CRUD de projetos (com token)",
+      "item": [
+        {
+          "name": "Listar projetos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/projetos/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "projetos",
+                ""
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lista de projetos', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar projeto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/projetos/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "projetos",
+                ""
+              ]
+            },
+            "description": "Cria o projeto e guarda o id em {{projeto_id}} para as próximas chamadas.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"PRJ-2026-100\",\n  \"nome\": \"Aplicativo desktop de estoque\",\n  \"tipo_projeto\": \"DESKTOP\",\n  \"cliente\": \"Loja Exemplo\",\n  \"gerente\": \"Felipe\",\n  \"inicio\": \"2026-11-10\",\n  \"previsao_termino\": \"2027-03-30\",\n  \"orcamento\": \"15000.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Projeto criado', function () { pm.response.to.have.status(201); });",
+                  "const corpo = pm.response.json();",
+                  "if (corpo.id) { pm.collectionVariables.set('projeto_id', corpo.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver um projeto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/projetos/{{projeto_id}}/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "projetos",
+                "{{projeto_id}}",
+                ""
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Projeto encontrado', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atualizar projeto (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/projetos/{{projeto_id}}/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "projetos",
+                "{{projeto_id}}",
+                ""
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"PRJ-2026-100\",\n  \"nome\": \"Aplicativo desktop de estoque v2\",\n  \"tipo_projeto\": \"DESKTOP\",\n  \"cliente\": \"Loja Exemplo\",\n  \"gerente\": \"Felipe\",\n  \"inicio\": \"2026-11-10\",\n  \"previsao_termino\": \"2027-04-30\",\n  \"orcamento\": \"18000.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Projeto atualizado', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atualizar só o orçamento (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/projetos/{{projeto_id}}/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "projetos",
+                "{{projeto_id}}",
+                ""
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orcamento\": \"20000.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Orçamento atualizado', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir projeto",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/projetos/{{projeto_id}}/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "projetos",
+                "{{projeto_id}}",
+                ""
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Projeto excluído', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Consultas (sem token)",
+      "item": [
+        {
+          "name": "Projetos por linguagem e período",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/projetos/por-linguagem/?inicio=2026-01-01&fim=2026-12-31&linguagem=PYTHON",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "projetos",
+                "por-linguagem",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "inicio",
+                  "value": "2026-01-01"
+                },
+                {
+                  "key": "fim",
+                  "value": "2026-12-31"
+                },
+                {
+                  "key": "linguagem",
+                  "value": "PYTHON"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Consulta feita', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tarefas de um projeto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/projetos/1/tarefas/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "projetos",
+                "1",
+                "tarefas",
+                ""
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Consulta feita', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tarefas de um colaborador",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/tarefas/colaborador/?responsavel=Ana Paula",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "tarefas",
+                "colaborador",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "responsavel",
+                  "value": "Ana Paula"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Consulta feita', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Relatório anual",
+      "item": [
+        {
+          "name": "Relatório de 2026",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/relatorio/ano/?ano=2026",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "relatorio",
+                "ano",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "ano",
+                  "value": "2026"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Relatório gerado', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Exemplos de erro",
+      "item": [
+        {
+          "name": "CRUD sem token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/projetos/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "projetos",
+                ""
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sem token', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Previsão antes do início (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/projetos/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "projetos",
+                ""
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"PRJ-2026-101\",\n  \"nome\": \"Aplicativo desktop de estoque\",\n  \"tipo_projeto\": \"DESKTOP\",\n  \"cliente\": \"Loja Exemplo\",\n  \"gerente\": \"Felipe\",\n  \"inicio\": \"2026-11-10\",\n  \"previsao_termino\": \"2026-10-01\",\n  \"orcamento\": \"15000.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Datas inválidas', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Projeto que não existe (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/projetos/99999/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "projetos",
+                "99999",
+                ""
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Não encontrado', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Linguagem inválida (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/projetos/por-linguagem/?inicio=2026-01-01&fim=2026-12-31&linguagem=RUBY",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "projetos",
+                "por-linguagem",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "inicio",
+                  "value": "2026-01-01"
+                },
+                {
+                  "key": "fim",
+                  "value": "2026-12-31"
+                },
+                {
+                  "key": "linguagem",
+                  "value": "RUBY"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Linguagem inválida', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Período invertido (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/projetos/por-linguagem/?inicio=2026-12-31&fim=2026-01-01&linguagem=PYTHON",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "projetos",
+                "por-linguagem",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "inicio",
+                  "value": "2026-12-31"
+                },
+                {
+                  "key": "fim",
+                  "value": "2026-01-01"
+                },
+                {
+                  "key": "linguagem",
+                  "value": "PYTHON"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Período inválido', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Relatório sem o ano (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/relatorio/ano/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "relatorio",
+                "ano",
+                ""
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Ano obrigatório', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST numa consulta (405)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/tarefas/colaborador/?responsavel=Ana Paula",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "tarefas",
+                "colaborador",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "responsavel",
+                  "value": "Ana Paula"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Método não permitido', function () { pm.response.to.have.status(405); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
